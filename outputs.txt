@@ -1,0 +1,97 @@
+kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+redis-leader-6465bf85d4-jjvgk   1/1     Running   0          3m2s
+
+
+kubectl logs -f deployment/redis-leader
+                _._                                                  
+           _.-``__ ''-._                                             
+      _.-``    `.  `_.  ''-._           Redis 2.8.19 (00000000/0) 64 bit
+  .-`` .-```.  ```\/    _.,_ ''-._                                   
+ (    '      ,       .-`  | `,    )     Running in stand alone mode
+ |`-._`-...-` __...-.``-._|'` _.-'|     Port: 6379
+ |    `-._   `._    /     _.-'    |     PID: 1
+  `-._    `-._  `-./  _.-'    _.-'                                   
+ |`-._`-._    `-.__.-'    _.-'_.-'|                                  
+ |    `-._`-._        _.-'_.-'    |           http://redis.io        
+  `-._    `-._`-.__.-'_.-'    _.-'                                   
+ |`-._`-._    `-.__.-'    _.-'_.-'|                                  
+ |    `-._`-._        _.-'_.-'    |                                  
+  `-._    `-._`-.__.-'_.-'    _.-'                                   
+      `-._    `-.__.-'    _.-'                                       
+          `-._        _.-'                                           
+              `-.__.-'                                               
+
+[1] 13 Jun 10:32:48.408 # Server started, Redis version 2.8.19
+[1] 13 Jun 10:32:48.411 # WARNING you have Transparent Huge Pages (THP) support enabled in your kernel. This will create latency and memory usage issues with Redis. To fix this issue run the command 'echo never > /sys/kernel/mm/transparent_hugepage/enabled' as root, and add it to your /etc/rc.local in order to retain the setting after a reboot. Redis must be restarted after THP is disabled.
+[1] 13 Jun 10:32:48.411 * The server is now ready to accept connections on port 6379
+
+
+
+kubectl get svc
+NAME           TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+kubernetes     ClusterIP   10.96.0.1      <none>        443/TCP    41h
+redis-leader   ClusterIP   10.99.184.94   <none>        6379/TCP   25s
+
+
+ kubectl get pods
+NAME                              READY   STATUS    RESTARTS   AGE
+redis-follower-6958c9f49c-fc2pc   1/1     Running   0          52s
+redis-follower-6958c9f49c-tnxjv   1/1     Running   0          51s
+redis-leader-6465bf85d4-jjvgk     1/1     Running   0          6m10s
+
+
+
+kubectl get svc
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+kubernetes       ClusterIP   10.96.0.1       <none>        443/TCP    41h
+redis-follower   ClusterIP   10.104.175.41   <none>        6379/TCP   13s
+redis-leader     ClusterIP   10.99.184.94    <none>        6379/TCP   2m49s
+
+
+kubectl get pods -l app=guestbook -l tier=frontend
+NAME                       READY   STATUS    RESTARTS   AGE
+frontend-88dcd974c-6khr7   1/1     Running   0          115s
+frontend-88dcd974c-g9bxm   1/1     Running   0          115s
+frontend-88dcd974c-ptwnq   1/1     Running   0          115s
+
+
+ kubectl apply -f https://k8s.io/examples/application/guestbook/frontend-service.yaml
+service/frontend created
+~/MultiTierGuestbook_w12d3$ kubectl get svc
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+frontend         ClusterIP   10.102.47.100   <none>        80/TCP     8s
+kubernetes       ClusterIP   10.96.0.1       <none>        443/TCP    41h
+redis-follower   ClusterIP   10.104.175.41   <none>        6379/TCP   3m16s
+redis-leader     ClusterIP   10.99.184.94    <none>        6379/TCP   5m52s
+
+kubectl port-forward svc/frontend 8080:80
+Forwarding from 127.0.0.1:8080 -> 80
+Forwarding from [::1]:8080 -> 80
+Handling connection for 8080
+
+
+"copied from browser"
+http://127.0.0.1:8080/
+Guestbook
+
+Messages
+
+This is Quim, Quim Barreiros
+
+
+#after scaleup to 5 replicas
+kubectl get pods -l app=guestbook -l tier=frontend
+NAME                       READY   STATUS              RESTARTS   AGE
+frontend-88dcd974c-46jvg   0/1     ContainerCreating   0          6s
+frontend-88dcd974c-6khr7   1/1     Running             0          8m58s
+frontend-88dcd974c-g9bxm   1/1     Running             0          8m58s
+frontend-88dcd974c-ptwnq   1/1     Running             0          8m58s
+frontend-88dcd974c-t9mwd   0/1     ContainerCreating   0          6s
+
+after scaledown 
+kubectl get pods -l app=guestbook -l tier=frontend
+NAME                       READY   STATUS      RESTARTS   AGE
+frontend-88dcd974c-6khr7   1/1     Running     0          9m32s
+frontend-88dcd974c-g9bxm   0/1     Completed   0          9m32s
+frontend-88dcd974c-ptwnq   1/1     Running     0          9m32s
